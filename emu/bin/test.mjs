@@ -3955,6 +3955,13 @@ if (take("S1's AF by the focus mode before the OM-1 (E134, E139, E145, E148)")) 
     if (r.status !== 0) { lines.filter((l) => !/^S1's AF/.test(l)).forEach((l) => console.log('  ', `${m}: ${l.trim()}`)); bad += 1; }
   }
 }
+// the half press's exposure information on the image-only screen under control camapp 1 (test_halfinfo.mjs;
+// docs/hle-gaps/4.1.md 4.1.12): S1's START_SHOOTING_PICTURE and S1 up's END_SHOOTING_PICTURE; a mutant is the control
+if (take("the half press's information on the image-only screen (E118)")) {
+  const r = await spawnPool(process.execPath, [new URL('../test/test_halfinfo.mjs', import.meta.url).pathname], { env: { ...process.env, OM_EMU_MODEL: 'E118' } });
+  (r.stdout + r.stderr).trim().split('\n').forEach((l) => console.log(l));
+  if (r.status !== 0) bad += 1;
+}
 // the image engine's job at S2 of a sequential and of an AE bracket (test_dspeng.mjs; docs/hle-gaps/4.6.md 4.6.26): the
 // AF second stage's request from CPU 1, its end through the firmware's handler and callbacks, once a series, and a
 // picture a frame, drive 11 on E146 and E147 too; the controls: a single picture asks for none, no unit,

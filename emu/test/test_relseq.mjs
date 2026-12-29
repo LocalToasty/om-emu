@@ -150,8 +150,10 @@ export async function openRelease(mutant, more = {}) {
       return dcim ? v.list(dcim).filter((d) => d.dir && /^1/.test(d.name)).flatMap((d) => v.list(d)).filter((f) => /\.JPG$/.test(f.name)).map((f) => f.name) : [];
     },
     state: () => s.lab.state_names.get(s.lab.state()),
-    // S1 and S2 pressed and let go; the callbacks from S2 on are in posts
-    shoot(ms) { edge('s1', 'down', 200); posts.length = 0; edge('s2', 'down', 60); edge('s2', 'up', 0); edge('s1', 'up', ms); },
+    // S1 pressed; posts then has the release's START_SHOOTING_PICTURE where S1 opens it (camapp.mjs S1_PICTURE: E118)
+    s1() { posts.length = 0; edge('s1', 'down', 200); posts.splice(0, posts.length, ...posts.filter(([, n]) => n === 'START_SHOOTING_PICTURE')); },
+    // S1 and S2 pressed and let go; the release's callbacks are in posts, S1's focus callbacks not
+    shoot(ms) { x.s1(); edge('s2', 'down', 60); edge('s2', 'up', 0); edge('s1', 'up', ms); },
     ms(name, from) { const t = posts.find(([, n]) => n === name)?.[0], f = posts.find(([, n]) => n === from)?.[0]; return t === undefined || f === undefined ? null : Math.round(t - f); },
     close() { try { pl.close_session(); } catch { /* closed */ } },
   };
@@ -191,7 +193,7 @@ export async function recviewSession() {
       x.press('menu');
       x.shoot(400);
       x.press('s1', 300);
-      ok(!x.cam.in_recview && x.posts.map(([, n]) => n).join().endsWith('START_THROUGH_IMAGE_PROCESS,END_RECVIEW,START_FOCUS,END_FOCUS'), `${MODEL}: S1 ends it before its AF: ${x.posts.map(([, n]) => n).join()}`);
+      ok(!x.cam.in_recview && x.posts.map(([, n]) => n).join().endsWith(`START_THROUGH_IMAGE_PROCESS,END_RECVIEW,${MODEL === 'E118' ? 'START_SHOOTING_PICTURE,START_FOCUS,END_FOCUS,END_SHOOTING_PICTURE' : 'START_FOCUS,END_FOCUS'}`), `${MODEL}: S1 ends it before its AF: ${x.posts.map(([, n]) => n).join()}`);
       x.shoot(400);
       x.press('play');
       ok(!x.cam.in_recview && x.state() === PLAYING && x.posts.at(-1)[1] === 'END_RECVIEW', `${MODEL}: PLAY ends it with the shooting service (${x.state()}, ${x.posts.at(-1)[1]} last)`);
@@ -406,7 +408,7 @@ export async function seriesSession() {
     const x = await open(undefined);
     let e = null;
     try { set(x); e = release(x); } catch (err) { e = `not set: ${err.message}`; }
-    ok((e ?? '').startsWith(`S-RELSEQ: ${what} (`) && x.files().length === 0 && x.posts.length === 0, `${MODEL}: ${what} stops by name: ${String(e).slice(0, 200)}, ${x.files().length} file(s), ${x.posts.length} callback(s)`);
+    ok((e ?? '').startsWith(`S-RELSEQ: ${what} (`) && x.files().length === 0 && x.posts.map(([, n]) => n).join() === (MODEL === 'E118' ? 'START_SHOOTING_PICTURE' : ''), `${MODEL}: ${what} stops by name: ${String(e).slice(0, 200)}, ${x.files().length} file(s), ${x.posts.length} callback(s)`);   // (S1's own on E118)
     x.close();
   }
   {

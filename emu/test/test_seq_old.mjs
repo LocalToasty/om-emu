@@ -177,7 +177,7 @@ export async function seqOldSession() {
   const seen = (x) => x.posts.map(([, n]) => n).join();
   const press = (x, ms, after = 600) => {
     const n = files(x);
-    x.edge('s1', 'down', 200); x.posts.length = 0;
+    x.s1();
     x.edge('s2', 'down', ms); x.edge('s2', 'up', 60); x.edge('s1', 'up', after);
     return taken(x, n);
   };
@@ -198,7 +198,7 @@ export async function seqOldSession() {
       ok(many.every((f) => f.t === one[0].t && f.N === one[0].N) && seen(x) === [START, SHUT, END].join() && SHOOTING.test(x.state()), `${MODEL}: one exposure, one START_EXPOSE: ${seen(x)}; ${x.state()}`);
       // S1 kept between two presses of S2; then the rec view after the series
       const n = files(x);
-      x.edge('s1', 'down', 200); x.posts.length = 0;
+      x.s1();
       x.edge('s2', 'down', 40); x.edge('s2', 'up', 300); x.edge('s2', 'down', 40); x.edge('s2', 'up', 300);
       const kept = seen(x);
       x.edge('s1', 'up', 600);
